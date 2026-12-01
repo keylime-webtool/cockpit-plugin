@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createWebSocketChannel, type WebSocketAdapter } from "../api/websocket";
 
 const INITIAL_RECONNECT_DELAY_MS = 1000;
@@ -22,32 +22,32 @@ export function useWebSocket({ path, onMessage, enabled = true }: UseWebSocketOp
         onMessageRef.current = onMessage;
     }, [onMessage]);
 
-    const connect = useCallback(() => {
-        const channel = createWebSocketChannel(path);
-        channelRef.current = channel;
-
-        channel.onOpen(() => {
-            setConnected(true);
-            retryCountRef.current = 0;
-        });
-
-        channel.onMessage((data) => {
-            onMessageRef.current(data);
-        });
-
-        channel.onClose(() => {
-            setConnected(false);
-            const delay = Math.min(
-                INITIAL_RECONNECT_DELAY_MS * BACKOFF_MULTIPLIER ** retryCountRef.current,
-                MAX_RECONNECT_DELAY_MS,
-            );
-            retryCountRef.current += 1;
-            reconnectTimeoutRef.current = setTimeout(connect, delay);
-        });
-    }, [path]);
-
     useEffect(() => {
         if (!enabled) return;
+
+        const connect = () => {
+            const channel = createWebSocketChannel(path);
+            channelRef.current = channel;
+
+            channel.onOpen(() => {
+                setConnected(true);
+                retryCountRef.current = 0;
+            });
+
+            channel.onMessage((data) => {
+                onMessageRef.current(data);
+            });
+
+            channel.onClose(() => {
+                setConnected(false);
+                const delay = Math.min(
+                    INITIAL_RECONNECT_DELAY_MS * BACKOFF_MULTIPLIER ** retryCountRef.current,
+                    MAX_RECONNECT_DELAY_MS,
+                );
+                retryCountRef.current += 1;
+                reconnectTimeoutRef.current = setTimeout(connect, delay);
+            });
+        };
 
         connect();
 
@@ -57,7 +57,7 @@ export function useWebSocket({ path, onMessage, enabled = true }: UseWebSocketOp
             }
             channelRef.current?.close();
         };
-    }, [connect, enabled]);
+    }, [path, enabled]);
 
     return { connected };
 }

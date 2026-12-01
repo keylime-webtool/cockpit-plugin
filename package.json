@@ -33,7 +33,7 @@
     "@typescript-eslint/eslint-plugin": "^8.65.0",
     "@typescript-eslint/parser": "^8.46.0",
     "@typescript/native": "npm:typescript@7.1.0-beta",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.1",
     "esbuild-sass-plugin": "^3.7.0",
     "eslint": "^8.57.1",
@@ -42,7 +42,7 @@
     "eslint-plugin-react-hooks": "^4.6.0",
     "jsdom": "^29.1.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.6"
+    "vitest": "^5.1.2"
   },
   "license": "Apache-2.0",
   "allowScripts": {

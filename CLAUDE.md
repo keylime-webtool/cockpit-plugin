@@ -46,7 +46,7 @@ The spec template lives at `packaging/cockpit-keylime-webtool.spec.in`. The Make
 
 ## Tech Stack
 
-- **React 18** + **TypeScript** (strict, no `any`)
+- **React 19** + **TypeScript 7** (native `tsc`, strict, no `any`); `typescript` is an npm alias to `@typescript/typescript6` so typescript-eslint keeps working until it supports the TS 7 API directly
 - **PatternFly 6** exclusively (visual consistency with Cockpit core)
 - **esbuild** for bundling (not Vite/webpack)
 - **Zustand** for client state, **TanStack React Query** for server state

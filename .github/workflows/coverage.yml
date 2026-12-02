@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      lines-pct: ${{ steps.coverage.outputs.lines-pct }}
     steps:
       - uses: actions/checkout@v7
 
@@ -23,28 +25,62 @@ jobs:
         run: npm run test:coverage
 
       - name: Report coverage
+        id: coverage
         if: always()
         run: |
           set -eu
-          node -e "
-            const s = require('./coverage/coverage-summary.json').total;
-            const lines = [
-              '## Code Coverage',
-              '',
-              '| Metric | Coverage |',
-              '|--------|----------|',
-              '| **Statements** | **' + s.statements.pct + '%** |',
-              '| Branches | ' + s.branches.pct + '% |',
-              '| Functions | ' + s.functions.pct + '% |',
-              '| Lines | ' + s.lines.pct + '% |',
-              '',
-              '> ' + s.lines.covered + '/' + s.lines.total + ' lines covered',
-            ];
-            console.log(lines.join('\n'));
-          " >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -f coverage/coverage-summary.json ]; then
+            echo "::warning title=Coverage::No coverage summary was produced; did the test step fail?"
+            exit 0
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const s = require("./coverage/coverage-summary.json").total;
+            const table = [
+              "## Code Coverage",
+              "",
+              "| Metric | Coverage |",
+              "|--------|----------|",
+              `| **Statements** | **${s.statements.pct}%** |`,
+              `| Branches | ${s.branches.pct}% |`,
+              `| Functions | ${s.functions.pct}% |`,
+              `| Lines | ${s.lines.pct}% |`,
+              "",
+              `> ${s.lines.covered}/${s.lines.total} lines covered`,
+            ].join("\n");
+            console.log(table);
+            console.log(
+              `::notice title=Code Coverage::Statements ${s.statements.pct}%, ` +
+              `Branches ${s.branches.pct}%, Functions ${s.functions.pct}%, ` +
+              `Lines ${s.lines.pct}%`,
+            );
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, table + "\n");
+            }
+            if (process.env.GITHUB_OUTPUT) {
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, `lines-pct=${s.lines.pct}\n`);
+            }
+          '
+
+      - name: "Lines coverage: ${{ steps.coverage.outputs.lines-pct || 'n/a' }}%"
+        if: always()
+        run: 'echo "Lines coverage: ${LINES_PCT:-n/a}%"'
+        env:
+          LINES_PCT: ${{ steps.coverage.outputs.lines-pct }}
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-report
           path: coverage/
+
+  lines-coverage:
+    name: "Lines coverage: ${{ needs.test.outputs.lines-pct || 'n/a' }}%"
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show lines coverage
+        run: 'echo "Lines coverage: ${LINES_PCT:-n/a}%"'
+        env:
+          LINES_PCT: ${{ needs.test.outputs.lines-pct }}

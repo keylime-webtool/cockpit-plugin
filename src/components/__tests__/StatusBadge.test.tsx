@@ -28,4 +28,16 @@ describe("StatusBadge", () => {
         expect(container.querySelector(".pf-v6-c-label")).toBeInTheDocument();
         expect(screen.getByText("UNKNOWN STATE")).toBeInTheDocument();
     });
+
+    it("renders warning variant for retry status", () => {
+        const { container } = render(<StatusBadge status="retry" />);
+        expect(container.querySelector(".pf-v6-c-label")).toHaveClass("pf-m-orange");
+        expect(screen.getByText("RETRY")).toBeInTheDocument();
+    });
+
+    it("renders info variant for registered status", () => {
+        const { container } = render(<StatusBadge status="registered" />);
+        expect(container.querySelector(".pf-v6-c-label")).toHaveClass("pf-m-blue");
+        expect(screen.getByText("REGISTERED")).toBeInTheDocument();
+    });
 });

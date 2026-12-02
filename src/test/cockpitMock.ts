@@ -1,6 +1,7 @@
 type Listener = (...args: unknown[]) => void;
 
 let mockResponse = "{}";
+let routeResponses: Record<string, string> = {};
 const eventListeners: Record<string, Listener[]> = {};
 const storage = new Map<string, string>();
 
@@ -9,13 +10,24 @@ let lastPostPath = "";
 let lastPostBody: string | undefined;
 let lastRequestOptions: Record<string, unknown> = {};
 
+function resolveResponse(path: string): string {
+    if (path in routeResponses) return routeResponses[path];
+    const withoutQuery = path.split("?")[0];
+    return routeResponses[withoutQuery] ?? mockResponse;
+}
+
 const cockpit = {
     __setMockResponse(json: string) {
         mockResponse = json;
     },
 
+    __setMockRoute(path: string, json: string) {
+        routeResponses[path] = json;
+    },
+
     __resetMock() {
         mockResponse = "{}";
+        routeResponses = {};
         Object.keys(eventListeners).forEach(k => delete eventListeners[k]);
         storage.clear();
         lastGetPath = "";
@@ -36,16 +48,16 @@ const cockpit = {
     http: () => ({
         get: (path: string) => {
             lastGetPath = path;
-            return Promise.resolve(mockResponse);
+            return Promise.resolve(resolveResponse(path));
         },
         post: (path: string, body?: string) => {
             lastPostPath = path;
             lastPostBody = body;
-            return Promise.resolve(mockResponse);
+            return Promise.resolve(resolveResponse(path));
         },
         request: (options: Record<string, unknown>) => {
             lastRequestOptions = options;
-            return Promise.resolve(mockResponse);
+            return Promise.resolve(resolveResponse(String(options.path ?? "")));
         },
         close: () => {},
     }),

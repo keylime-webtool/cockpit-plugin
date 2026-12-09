@@ -1,44 +1,50 @@
-import { apiGet, apiPost } from "./client";
+import { apiGet, apiPost } from './client';
 import type {
-    Alert, AlertSummary, PaginatedResponse,
-    AlertSeverity, AlertState, AlertType,
-} from "../types";
+  Alert, AlertSummary, PaginatedResponse,
+  AlertSeverity, AlertState, AlertType,
+} from '@/types';
+
+export interface AlertListParams {
+  severity?: AlertSeverity;
+  state?: AlertState;
+  type?: AlertType;
+  page?: number;
+  per_page?: number;
+}
 
 export const alertsApi = {
-    list(params?: {
-        severity?: AlertSeverity;
-        state?: AlertState;
-        type?: AlertType;
-        page?: number;
-        per_page?: number;
-    }): Promise<PaginatedResponse<Alert>> {
-        return apiGet<PaginatedResponse<Alert>>(
-            "/alerts",
-            params as Record<string, string | number | undefined>,
-        );
-    },
+  list(params?: AlertListParams): Promise<PaginatedResponse<Alert>> {
+    return apiGet<PaginatedResponse<Alert>>(
+      '/alerts',
+      params as Record<string, string | number | undefined>,
+    );
+  },
 
-    getSummary(): Promise<AlertSummary> {
-        return apiGet<AlertSummary>("/alerts/summary");
-    },
+  summary(): Promise<AlertSummary> {
+    return apiGet<AlertSummary>('/alerts/summary');
+  },
 
-    get(alertId: string): Promise<Alert> {
-        return apiGet<Alert>(`/alerts/${alertId}`);
-    },
+  get(alertId: string): Promise<Alert> {
+    return apiGet<Alert>(`/alerts/${alertId}`);
+  },
 
-    acknowledge(alertId: string): Promise<void> {
-        return apiPost(`/alerts/${alertId}/acknowledge`);
-    },
+  acknowledge(alertId: string): Promise<void> {
+    return apiPost(`/alerts/${alertId}/acknowledge`);
+  },
 
-    investigate(alertId: string): Promise<void> {
-        return apiPost(`/alerts/${alertId}/investigate`);
-    },
+  investigate(alertId: string, assignedTo?: string): Promise<void> {
+    return apiPost(`/alerts/${alertId}/investigate`, { assigned_to: assignedTo });
+  },
 
-    resolve(alertId: string, resolution?: string): Promise<void> {
-        return apiPost(`/alerts/${alertId}/resolve`, resolution ? { resolution } : undefined);
-    },
+  resolve(alertId: string, resolution?: string): Promise<void> {
+    return apiPost(`/alerts/${alertId}/resolve`, resolution ? { resolution } : undefined);
+  },
 
-    escalate(alertId: string): Promise<void> {
-        return apiPost(`/alerts/${alertId}/escalate`);
-    },
+  dismiss(alertId: string): Promise<void> {
+    return apiPost(`/alerts/${alertId}/dismiss`);
+  },
+
+  escalate(alertId: string): Promise<void> {
+    return apiPost(`/alerts/${alertId}/escalate`);
+  },
 };

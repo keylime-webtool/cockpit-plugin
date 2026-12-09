@@ -52,6 +52,10 @@ const buildOptions = {
     minify: isProduction,
     sourcemap: isProduction ? false : "linked",
     legalComments: "external",
+    // Path alias matching the sibling keylime-webtool-frontend convention.
+    alias: {
+        "@": resolve(rootDir, "src"),
+    },
     loader: {
         ".woff": "file",
         ".woff2": "file",

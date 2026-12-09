@@ -1,18 +1,18 @@
 export type AgentState =
-    | "registered"
-    | "start"
-    | "saved"
-    | "get_quote"
-    | "provide_v"
-    | "failed"
-    | "retry"
-    | "terminated"
-    | "invalid_quote"
-    | "tenant_failed"
-    | "timeout"
-    | "PASS"
-    | "FAIL"
-    | "TIMEOUT";
+    | 'registered'
+    | 'start'
+    | 'saved'
+    | 'get_quote'
+    | 'provide_v'
+    | 'failed'
+    | 'retry'
+    | 'terminated'
+    | 'invalid_quote'
+    | 'tenant_failed'
+    | 'timeout'
+    | 'PASS'
+    | 'FAIL'
+    | 'TIMEOUT';
 
 export interface Agent {
     id: string;
@@ -30,6 +30,10 @@ export interface AgentDetail extends Agent {
     aik_tpm: string;
     ek_tpm: string;
     tpm_policy: string;
+    /** Verifier-reported syslog severity of the last failure (FR-099). */
+    severity_level?: number | null;
+    /** Verifier-reported last revocation event id (FR-099); null when healthy. */
+    last_event_id?: string | null;
     regcount: number;
     accept_tpm_encryption_algs: string[];
     accept_tpm_hash_algs: string[];
@@ -53,7 +57,7 @@ export interface AgentListParams {
     page?: number;
     per_page?: number;
     sort_by?: string;
-    sort_order?: "asc" | "desc";
+    sort_order?: 'asc' | 'desc';
     state?: AgentState;
     search?: string;
 }

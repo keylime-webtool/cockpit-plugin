@@ -1,14 +1,14 @@
-declare module "cockpit" {
+declare module 'cockpit' {
     type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
     type JsonObject = Record<string, JsonValue>;
 
     class BasicError {
-        problem: string;
-        message: string;
-        toString(): string;
+      problem: string;
+      message: string;
+      toString(): string;
     }
 
-    type SuperuserMode = "require" | "try" | null | undefined;
+    type SuperuserMode = 'require' | 'try' | null | undefined;
 
     function init(): Promise<void>;
     function assert(predicate: unknown, message?: string): asserts predicate;
@@ -100,7 +100,7 @@ declare module "cockpit" {
         host?: string;
         user?: string;
         password?: string;
-        session?: "shared" | "private";
+        session?: 'shared' | 'private';
     }
 
     interface ChannelOpenOptions extends ChannelOptions {
@@ -111,10 +111,10 @@ declare module "cockpit" {
     function channel(options: ChannelOpenOptions & { binary: true }): Channel<Uint8Array>;
 
     class ProcessError {
-        problem: string | null;
-        exit_status: number | null;
-        exit_signal: number | null;
-        message: string;
+      problem: string | null;
+      exit_status: number | null;
+      exit_signal: number | null;
+      message: string;
     }
 
     interface Spawn<T> extends DeferredPromise<T> {
@@ -122,13 +122,13 @@ declare module "cockpit" {
         stream(callback: (data: T) => number | null | void): Spawn<T>;
         done(callback: (data: T, message?: string) => void): Spawn<T>;
         fail(callback: (exc: Error, data?: string) => void): Spawn<T>;
-        state(): "pending" | "resolved" | "rejected";
+        state(): 'pending' | 'resolved' | 'rejected';
         close(options?: string | JsonObject): void;
     }
 
     interface SpawnOptions extends ChannelOptions {
         directory?: string;
-        err?: "out" | "ignore" | "message";
+        err?: 'out' | 'ignore' | 'message';
         environ?: string[];
         pty?: boolean;
         window?: { rows: number; cols: number };
@@ -186,11 +186,11 @@ declare module "cockpit" {
 
     interface HttpInstance<TResponse = string> {
         request(options: HttpRequestOptions): Promise<TResponse>;
-        get(path: string, options?: Omit<HttpRequestOptions, "method" | "path" | "body">): Promise<TResponse>;
+        get(path: string, options?: Omit<HttpRequestOptions, 'method' | 'path' | 'body'>): Promise<TResponse>;
         post(
             path: string,
             body?: string | Uint8Array | JsonObject | null,
-            options?: Omit<HttpRequestOptions, "method" | "path" | "body">
+            options?: Omit<HttpRequestOptions, 'method' | 'path' | 'body'>
         ): Promise<TResponse>;
         close(): void;
     }

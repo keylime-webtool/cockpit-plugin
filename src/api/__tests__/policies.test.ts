@@ -1,131 +1,123 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import cockpit from "cockpit";
-import { policiesApi } from "../policies";
+import { describe, it, expect, beforeEach } from 'vitest';
+import cockpit from 'cockpit';
+import { policiesApi } from '../policies';
 
 const envelope = (data: unknown) => JSON.stringify({
-    success: true,
-    data,
-    timestamp: "",
-    request_id: "",
+  success: true,
+  data,
+  timestamp: '',
+  request_id: '',
 });
 
 beforeEach(() => {
-    cockpit.__resetMock();
+  cockpit.__resetMock();
 });
 
-describe("policiesApi", () => {
-    it("lists policies with a search term", async () => {
-        const policies = [{ id: "policy-1", name: "Strict IMA" }];
-        cockpit.__setMockResponse(envelope(policies));
+describe('policiesApi', () => {
+  it('lists policies without search params', async () => {
+    const policies = [{ id: 'policy-1', name: 'Strict IMA' }];
+    cockpit.__setMockResponse(envelope(policies));
 
-        const result = await policiesApi.list("strict");
+    const result = await policiesApi.list();
 
-        expect(result).toEqual(policies);
-        expect(cockpit.__getLastGetPath()).toBe("/api/policies?search=strict");
-    });
+    expect(result).toEqual(policies);
+    expect(cockpit.__getLastGetPath()).toBe('/api/policies');
+  });
 
-    it("lists policies without a search term", async () => {
-        cockpit.__setMockResponse(envelope([]));
+  it('gets a single policy', async () => {
+    const policy = { id: 'policy-1', name: 'Strict IMA' };
+    cockpit.__setMockResponse(envelope(policy));
 
-        await policiesApi.list();
+    const result = await policiesApi.get('policy-1');
 
-        expect(cockpit.__getLastGetPath()).toBe("/api/policies");
-    });
+    expect(result).toEqual(policy);
+    expect(cockpit.__getLastGetPath()).toBe('/api/policies/policy-1');
+  });
 
-    it("gets a single policy", async () => {
-        const policy = { id: "policy-1", name: "Strict IMA" };
-        cockpit.__setMockResponse(envelope(policy));
+  it('creates a policy', async () => {
+    const created = { id: 'policy-2', name: 'New' };
+    cockpit.__setMockResponse(envelope(created));
 
-        const result = await policiesApi.get("policy-1");
+    const result = await policiesApi.create({ name: 'New' });
 
-        expect(result).toEqual(policy);
-        expect(cockpit.__getLastGetPath()).toBe("/api/policies/policy-1");
-    });
+    expect(result).toEqual(created);
+    expect(cockpit.__getLastPostPath()).toBe('/api/policies');
+    expect(cockpit.__getLastPostBody()).toBe('{"name":"New"}');
+  });
 
-    it("creates a policy", async () => {
-        const created = { id: "policy-2", name: "New" };
-        cockpit.__setMockResponse(envelope(created));
+  it('modifies a policy via PUT', async () => {
+    const modified = { id: 'policy-1', name: 'Renamed' };
+    cockpit.__setMockResponse(envelope(modified));
 
-        const result = await policiesApi.create({ name: "New" });
+    const result = await policiesApi.update('policy-1', { name: 'Renamed' });
 
-        expect(result).toEqual(created);
-        expect(cockpit.__getLastPostPath()).toBe("/api/policies");
-        expect(cockpit.__getLastPostBody()).toBe('{"name":"New"}');
-    });
+    expect(result).toEqual(modified);
+    const opts = cockpit.__getLastRequestOptions();
+    expect(opts.method).toBe('PUT');
+    expect(opts.path).toBe('/api/policies/policy-1');
+    expect(opts.body).toBe('{"name":"Renamed"}');
+  });
 
-    it("modifies a policy via PUT", async () => {
-        const modified = { id: "policy-1", name: "Renamed" };
-        cockpit.__setMockResponse(envelope(modified));
+  it('removes a policy via DELETE', async () => {
+    cockpit.__setMockResponse('{}');
 
-        const result = await policiesApi.modify("policy-1", { name: "Renamed" });
+    await policiesApi.delete('policy-1');
 
-        expect(result).toEqual(modified);
-        const opts = cockpit.__getLastRequestOptions();
-        expect(opts.method).toBe("PUT");
-        expect(opts.path).toBe("/api/policies/policy-1");
-        expect(opts.body).toBe('{"name":"Renamed"}');
-    });
+    const opts = cockpit.__getLastRequestOptions();
+    expect(opts.method).toBe('DELETE');
+    expect(opts.path).toBe('/api/policies/policy-1');
+  });
 
-    it("removes a policy via DELETE", async () => {
-        cockpit.__setMockResponse("{}");
+  it('gets the policy versions', async () => {
+    const versions = [{ version: 2, author: 'admin' }];
+    cockpit.__setMockResponse(envelope(versions));
 
-        await policiesApi.remove("policy-1");
+    const result = await policiesApi.versions('policy-1');
 
-        const opts = cockpit.__getLastRequestOptions();
-        expect(opts.method).toBe("DELETE");
-        expect(opts.path).toBe("/api/policies/policy-1");
-    });
+    expect(result).toEqual(versions);
+    expect(cockpit.__getLastGetPath()).toBe('/api/policies/policy-1/versions');
+  });
 
-    it("gets the policy versions", async () => {
-        const versions = [{ version: 2, author: "admin" }];
-        cockpit.__setMockResponse(envelope(versions));
+  it('gets the diff between two versions', async () => {
+    cockpit.__setMockResponse(envelope('- old\n+ new'));
 
-        const result = await policiesApi.getVersions("policy-1");
+    const result = await policiesApi.diff('policy-1', 1, 2);
 
-        expect(result).toEqual(versions);
-        expect(cockpit.__getLastGetPath()).toBe("/api/policies/policy-1/versions");
-    });
+    expect(result).toBe('- old\n+ new');
+    expect(cockpit.__getLastGetPath()).toBe('/api/policies/policy-1/diff?from=1&to=2');
+  });
 
-    it("gets the diff between two versions", async () => {
-        cockpit.__setMockResponse(envelope("- old\n+ new"));
+  it('rolls back a policy to a version', async () => {
+    cockpit.__setMockResponse(envelope(null));
 
-        const result = await policiesApi.getDiff("policy-1", 1, 2);
+    await policiesApi.rollback('policy-1', 2);
 
-        expect(result).toBe("- old\n+ new");
-        expect(cockpit.__getLastGetPath()).toBe("/api/policies/policy-1/diff?from=1&to=2");
-    });
+    expect(cockpit.__getLastPostPath()).toBe('/api/policies/policy-1/rollback/2');
+  });
 
-    it("rolls back a policy to a version", async () => {
-        cockpit.__setMockResponse(envelope(null));
+  it('analyzes the impact of a policy', async () => {
+    const impact = { unaffected: 3, may_be_affected: 1, will_fail: 0, agents: [] };
+    cockpit.__setMockResponse(envelope(impact));
 
-        await policiesApi.rollback("policy-1", 2);
+    const result = await policiesApi.impactAnalysis('policy-1');
 
-        expect(cockpit.__getLastPostPath()).toBe("/api/policies/policy-1/rollback/2");
-    });
+    expect(result).toEqual(impact);
+    expect(cockpit.__getLastPostPath()).toBe('/api/policies/policy-1/impact');
+  });
 
-    it("analyzes the impact of a policy", async () => {
-        const impact = { unaffected: 3, may_be_affected: 1, will_fail: 0, agents: [] };
-        cockpit.__setMockResponse(envelope(impact));
+  it('approves a policy change', async () => {
+    cockpit.__setMockResponse(envelope(null));
 
-        const result = await policiesApi.analyzeImpact("policy-1");
+    await policiesApi.approve('policy-1');
 
-        expect(result).toEqual(impact);
-        expect(cockpit.__getLastPostPath()).toBe("/api/policies/policy-1/impact");
-    });
+    expect(cockpit.__getLastPostPath()).toBe('/api/policies/changes/policy-1/approve');
+  });
 
-    it("approves a policy change", async () => {
-        cockpit.__setMockResponse(envelope(null));
+  it('gets the assignment matrix', async () => {
+    cockpit.__setMockResponse(envelope([]));
 
-        await policiesApi.approve("policy-1");
+    await policiesApi.assignmentMatrix();
 
-        expect(cockpit.__getLastPostPath()).toBe("/api/policies/changes/policy-1/approve");
-    });
-
-    it("gets the assignment matrix", async () => {
-        cockpit.__setMockResponse(envelope([]));
-
-        await policiesApi.getAssignmentMatrix();
-
-        expect(cockpit.__getLastGetPath()).toBe("/api/policies/assignment-matrix");
-    });
+    expect(cockpit.__getLastGetPath()).toBe('/api/policies/assignment-matrix');
+  });
 });

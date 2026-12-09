@@ -1,16 +1,16 @@
-export type CertificateType = "ek" | "ak" | "mtls";
+export type CertificateType = 'ek' | 'ak' | 'mtls';
 
-export type CertificateStatus = "valid" | "expiring_soon" | "critical" | "expired";
+export type CertificateStatus = 'valid' | 'expiring_soon' | 'critical' | 'expired';
 
 export type ExpiryCategory =
-    | "valid"
-    | "warning_90d"
-    | "warning_30d"
-    | "critical_7d"
-    | "critical_1d"
-    | "expired";
+    | 'valid'
+    | 'warning_90d'
+    | 'warning_30d'
+    | 'critical_7d'
+    | 'critical_1d'
+    | 'expired';
 
-export type ValidationStatus = "valid" | "invalid" | "unknown";
+export type ValidationStatus = 'valid' | 'invalid' | 'unknown';
 
 export interface Certificate {
     id: string;

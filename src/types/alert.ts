@@ -1,22 +1,25 @@
-import type { Severity } from "./severity";
+import type { Severity } from './severity';
 
 export type AlertSeverity = Severity;
 
 export type AlertState =
-    | "new"
-    | "acknowledged"
-    | "under_investigation"
-    | "resolved"
-    | "dismissed";
+    | 'new'
+    | 'acknowledged'
+    | 'under_investigation'
+    | 'resolved'
+    | 'dismissed';
 
 export type AlertType =
-    | "attestation_failure"
-    | "cert_expiry"
-    | "policy_violation"
-    | "pcr_change"
-    | "service_down"
-    | "rate_limit"
-    | "clock_skew";
+    | 'attestation_failure'
+    | 'cert_expiry'
+    | 'policy_violation'
+    | 'pcr_change'
+    | 'service_down'
+    | 'rate_limit'
+    | 'clock_skew'
+    // Keylime `comm_error` revocation notification: the agent stopped
+    // responding to the verifier (FR-098).
+    | 'agent_unresponsive';
 
 export interface Alert {
     id: string;

@@ -1,14 +1,14 @@
-export type AttestationResult = "pass" | "fail";
+export type AttestationResult = 'pass' | 'fail';
 
 export type FailureType =
-    | "quote_invalid"
-    | "policy_violation"
-    | "evidence_chain_broken"
-    | "boot_violation"
-    | "timeout"
-    | "pcr_mismatch"
-    | "clock_skew"
-    | "unknown";
+    | 'quote_invalid'
+    | 'policy_violation'
+    | 'evidence_chain_broken'
+    | 'boot_violation'
+    | 'timeout'
+    | 'pcr_mismatch'
+    | 'clock_skew'
+    | 'unknown';
 
 export interface VerificationStage {
     stage: string;

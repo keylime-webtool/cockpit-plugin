@@ -1,6 +1,6 @@
-import cockpit from "cockpit";
-import { create } from "zustand";
-import type { UserRole } from "../types";
+import cockpit from 'cockpit';
+import { create } from 'zustand';
+import type { UserRole } from '@/types';
 
 interface CockpitAuthState {
     userName: string;
@@ -15,45 +15,45 @@ interface CockpitAuthState {
 }
 
 const ROLE_HIERARCHY: Record<UserRole, number> = {
-    viewer: 0,
-    operator: 1,
-    admin: 2,
+  viewer: 0,
+  operator: 1,
+  admin: 2,
 };
 
 function resolveRole(groups: string[]): UserRole {
-    if (groups.includes("keylime-admin")) return "admin";
-    if (groups.includes("keylime-operator")) return "operator";
-    return "viewer";
+  if (groups.includes('keylime-admin')) return 'admin';
+  if (groups.includes('keylime-operator')) return 'operator';
+  return 'viewer';
 }
 
 export const useCockpitAuth = create<CockpitAuthState>((set, get) => ({
-    userName: "",
-    fullName: "",
-    groups: [],
-    role: "viewer",
-    initialized: false,
+  userName: '',
+  fullName: '',
+  groups: [],
+  role: 'viewer',
+  initialized: false,
 
-    async initialize() {
-        const userInfo = await cockpit.user();
-        const role = resolveRole(userInfo.groups);
-        set({
-            userName: userInfo.name,
-            fullName: userInfo.full_name,
-            groups: userInfo.groups,
-            role,
-            initialized: true,
-        });
-    },
+  async initialize() {
+    const userInfo = await cockpit.user();
+    const role = resolveRole(userInfo.groups);
+    set({
+      userName: userInfo.name,
+      fullName: userInfo.full_name,
+      groups: userInfo.groups,
+      role,
+      initialized: true,
+    });
+  },
 
-    hasRole(required: UserRole): boolean {
-        return ROLE_HIERARCHY[get().role] >= ROLE_HIERARCHY[required];
-    },
+  hasRole(required: UserRole): boolean {
+    return ROLE_HIERARCHY[get().role] >= ROLE_HIERARCHY[required];
+  },
 
-    canWrite(): boolean {
-        return get().hasRole("operator");
-    },
+  canWrite(): boolean {
+    return get().hasRole('operator');
+  },
 
-    isAdmin(): boolean {
-        return get().role === "admin";
-    },
+  isAdmin(): boolean {
+    return get().role === 'admin';
+  },
 }));

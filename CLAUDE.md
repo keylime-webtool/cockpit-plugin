@@ -61,6 +61,44 @@ The spec template lives at `packaging/cockpit-keylime-webtool.spec.in`. The Make
 - API modules in `src/api/` wrap `cockpit.http()` and unwrap the backend's `{ success, data, error, timestamp, request_id }` envelope
 - RPM installs to `/usr/share/cockpit/keylime/`
 
+## Frontend Alignment
+
+This plugin is kept aligned with `keylime-webtool-frontend` (structure, naming,
+and conventions) wherever the Cockpit environment allows:
+
+- **Structure**: one PascalCase directory per module under `src/pages/`
+  (e.g. `pages/Agents/AgentList.tsx`), shared presentational components in
+  `src/components/common/`, shell/navigation components in
+  `src/components/Layout/`, notification UI in
+  `src/components/notifications/`, tests co-located in `__tests__/`
+  directories.
+- **Naming**: page components match the frontend names
+  (`AgentList`, `AgentDetail`, `Dashboard`, ...); API modules export
+  `<domain>Api` objects with frontend method names
+  (`list`, `get`, `summary`, `timeline`, `imaLog`, ...).
+- **Imports**: `@/` alias for cross-directory imports (configured in
+  `tsconfig.json`, `vitest.config.ts`, and `build.js`), relative imports
+  within the same directory.
+- **Style**: 2-space indent, single quotes, semicolons — enforced by ESLint
+  with `--max-warnings 0`.
+- **Divergence by design**: PatternFly instead of custom CSS,
+  `cockpit.location` instead of React Router, `cockpit.http()` instead of
+  axios, PAM-based `store/cockpitAuth.ts` instead of JWT `authStore`.
+- **Contract conflicts**: when the frontend's types or endpoints drift from
+  what `keylime-webtool-backend` actually serves, this plugin follows the
+  backend (verified against the backend source), not the frontend.
+  Known divergences: the backend exposes a single `/ws/events` WebSocket
+  endpoint with a `?channel=` pre-subscribe parameter (not per-channel
+  URLs), the audit export serves raw files without the JSON envelope
+  (`apiGetRaw`), the policies API keeps `approve`/`assignmentMatrix`
+  endpoints the frontend dropped, `envMode` detection ignores the backend
+  URL (fixed at 127.0.0.1:8080 by cockpit-bridge), and audit-log export
+  uses a fallback filename (cockpit.http exposes no response headers).
+- **RBAC (SR-003/SR-030)**: roles come from the Cockpit PAM session
+  groups via `useCockpitAuth`; role-denied controls (alert lifecycle
+  actions, notification mark-as-read, topology SSH Connect) must not be
+  rendered for viewers.
+
 ## Related Repositories
 
 | Repository | Role |

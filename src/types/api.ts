@@ -14,7 +14,7 @@ export interface PaginatedResponse<T> {
     total_pages: number;
 }
 
-export type UserRole = "viewer" | "operator" | "admin";
+export type UserRole = 'viewer' | 'operator' | 'admin';
 
 export interface User {
     id: string;
@@ -23,7 +23,7 @@ export interface User {
     role: UserRole;
 }
 
-export type ServiceStatus = "up" | "down" | "high_load" | "timeout" | "not_configured";
+export type ServiceStatus = 'up' | 'down' | 'high_load' | 'timeout' | 'not_configured';
 
 export interface IntegrationService {
     name: string;
@@ -36,7 +36,7 @@ export interface IntegrationService {
 export interface PerformanceSummary {
     verifier_reachable: boolean;
     verifier_latency_ms: number | null;
-    circuit_breaker_state: "closed" | "open" | "half_open";
+    circuit_breaker_state: 'closed' | 'open' | 'half_open';
     agent_count: number;
     estimated_attestation_rate: number | null;
     capacity_utilization_pct: number | null;
@@ -64,9 +64,9 @@ export interface TimeRange {
 }
 
 export const TIME_RANGES: TimeRange[] = [
-    { label: "1h", value: "1h", hours: 1 },
-    { label: "6h", value: "6h", hours: 6 },
-    { label: "24h", value: "24h", hours: 24 },
-    { label: "7d", value: "7d", hours: 168 },
-    { label: "30d", value: "30d", hours: 720 },
+  { label: '1h', value: '1h', hours: 1 },
+  { label: '6h', value: '6h', hours: 6 },
+  { label: '24h', value: '24h', hours: 24 },
+  { label: '7d', value: '7d', hours: 168 },
+  { label: '30d', value: '30d', hours: 720 },
 ];

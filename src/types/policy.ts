@@ -1,13 +1,13 @@
-export type PolicyKind = "ima" | "measured_boot";
+export type PolicyKind = 'ima' | 'measured_boot';
 
 export type ApprovalState =
-    | "draft"
-    | "pending_approval"
-    | "approved"
-    | "applied"
-    | "rejected";
+    | 'draft'
+    | 'pending_approval'
+    | 'approved'
+    | 'applied'
+    | 'rejected';
 
-export type HashAlgorithm = "sha256" | "sha384";
+export type HashAlgorithm = 'sha256' | 'sha384';
 
 export interface PolicyVersion {
     version: number;
@@ -31,7 +31,7 @@ export interface Policy {
     content: string | null;
 }
 
-export type ImpactLevel = "unaffected" | "may_be_affected" | "will_fail";
+export type ImpactLevel = 'unaffected' | 'may_be_affected' | 'will_fail';
 
 export interface PolicyImpactResult {
     unaffected: number;

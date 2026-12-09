@@ -1,19 +1,31 @@
-import { apiGet, apiPut } from "./client";
+import { apiGet, apiPut } from './client';
+
+export interface KeylimeSettings {
+  verifier_url: string;
+  registrar_url: string;
+  seed_mock_data?: boolean;
+}
+
+export interface CertificateSettings {
+  cert_path: string | null;
+  key_path: string | null;
+  ca_cert_path: string | null;
+}
 
 export const settingsApi = {
-    getKeylimeSettings(): Promise<unknown> {
-        return apiGet("/settings/keylime");
-    },
+  getKeylime(): Promise<KeylimeSettings> {
+    return apiGet<KeylimeSettings>('/settings/keylime');
+  },
 
-    modifyKeylimeSettings(settings: Record<string, unknown>): Promise<void> {
-        return apiPut("/settings/keylime", settings);
-    },
+  updateKeylime(settings: KeylimeSettings): Promise<KeylimeSettings> {
+    return apiPut<KeylimeSettings>('/settings/keylime', settings);
+  },
 
-    getCertificateSettings(): Promise<unknown> {
-        return apiGet("/settings/certificates");
-    },
+  getCertificates(): Promise<CertificateSettings> {
+    return apiGet<CertificateSettings>('/settings/certificates');
+  },
 
-    modifyCertificateSettings(settings: Record<string, unknown>): Promise<void> {
-        return apiPut("/settings/certificates", settings);
-    },
+  updateCertificates(settings: CertificateSettings): Promise<CertificateSettings> {
+    return apiPut<CertificateSettings>('/settings/certificates', settings);
+  },
 };

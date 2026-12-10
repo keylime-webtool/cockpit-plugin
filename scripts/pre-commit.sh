@@ -31,6 +31,32 @@ else
     RED='' GREEN='' YELLOW='' BOLD='' RESET=''
 fi
 
+# ── Ensure dependencies are installed ─────────────────────────────────
+REQUIRED_BINARIES=(tsc eslint vitest esbuild)
+
+missing_dependencies() {
+    local missing=""
+    for binary in "${REQUIRED_BINARIES[@]}"; do
+        if [ ! -x "node_modules/.bin/$binary" ]; then
+            missing="$missing $binary"
+        fi
+    done
+    echo "$missing"
+}
+
+ensure_dependencies() {
+    local missing
+    missing="$(missing_dependencies)"
+    if [ -n "$missing" ]; then
+        echo -e "${YELLOW}Missing dependencies:$missing${RESET}"
+        echo -e "Running npm ci to install them..."
+        if ! npm ci; then
+            echo -e "${RED}npm ci failed. Fix the installation and retry.${RESET}"
+            exit 1
+        fi
+    fi
+}
+
 # ── Parse arguments ──────────────────────────────────────────────────
 QUICK=0
 for arg in "$@"; do
@@ -66,6 +92,8 @@ skip_step() {
   echo -e "${YELLOW}SKIP${RESET} ($2)"
   ((skipped++))
 }
+
+ensure_dependencies
 
 echo -e "${BOLD}Running CI checks...${RESET}"
 echo ""

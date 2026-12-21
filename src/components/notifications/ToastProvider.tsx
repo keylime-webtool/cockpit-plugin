@@ -6,7 +6,7 @@ import {
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { alertCenterOptions, keylimeTypeLabel, notificationMessage } from '@/utils/notificationDisplay';
 import type { NotificationRecord, Severity } from '@/types';
-import { ToastContext } from './ToastContext';
+import { ToastContext, type AppToast } from './ToastContext';
 
 /** FR-100: critical toasts auto-dismiss after 8 seconds. */
 const TOAST_AUTO_DISMISS_MS = 8000;
@@ -17,14 +17,20 @@ const SEVERITY_VARIANTS: Record<Severity, AlertVariant> = {
   info: AlertVariant.info,
 };
 
-interface ToastEntry {
-  id: string;
-  notification: NotificationRecord;
-}
+const APP_TOAST_VARIANTS: Record<AppToast['level'], AlertVariant> = {
+  success: AlertVariant.success,
+  error: AlertVariant.danger,
+  warning: AlertVariant.warning,
+};
+
+type ToastEntry =
+  | { id: string; kind: 'notification'; notification: NotificationRecord }
+  | { id: string; kind: 'app'; appToast: AppToast };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const appToastIdRef = useRef(0);
 
   const dismissToast = useCallback((toastId: string) => {
     const timer = timersRef.current.get(toastId);
@@ -36,12 +42,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const showToast = useCallback((notification: NotificationRecord) => {
-    setToasts((current) => [...current, { id: notification.id, notification }]);
+    setToasts((current) => [...current, { id: notification.id, kind: 'notification', notification }]);
+  }, []);
+
+  const showAppToast = useCallback((appToast: AppToast) => {
+    appToastIdRef.current += 1;
+    const id = `app-toast-${appToastIdRef.current}`;
+    setToasts((current) => [...current, { id, kind: 'app', appToast }]);
   }, []);
 
   useEffect(() => {
     for (const toast of toasts) {
       if (timersRef.current.has(toast.id)) continue;
+      // FR-109: a toast carrying an action (retry affordance) never
+      // auto-dismisses — the user must be able to reach the action.
+      if (toast.kind === 'app' && toast.appToast.action) continue;
       timersRef.current.set(
         toast.id,
         setTimeout(() => dismissToast(toast.id), TOAST_AUTO_DISMISS_MS),
@@ -55,18 +70,34 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={{ showToast, showAppToast }}>
       {children}
       <AlertGroup isToast isLiveRegion aria-label="Notification toasts">
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onDismiss={dismissToast} />
-        ))}
+        {toasts.map((toast) =>
+          toast.kind === 'notification' ? (
+            <NotificationToast
+              key={toast.id}
+              toast={toast}
+              onDismiss={dismissToast}
+            />
+          ) : (
+            <AppToastCard
+              key={toast.id}
+              toastId={toast.id}
+              toast={toast.appToast}
+              onDismiss={dismissToast}
+            />
+          )
+        )}
       </AlertGroup>
     </ToastContext.Provider>
   );
 }
 
-function Toast({ toast, onDismiss }: { toast: ToastEntry; onDismiss: (toastId: string) => void }) {
+function NotificationToast({ toast, onDismiss }: {
+  toast: Extract<ToastEntry, { kind: 'notification' }>;
+  onDismiss: (toastId: string) => void;
+}) {
   const notification = toast.notification;
 
   // FR-100: clicking the toast navigates to the matching Alert Center
@@ -94,6 +125,38 @@ function Toast({ toast, onDismiss }: { toast: ToastEntry; onDismiss: (toastId: s
       <Button variant="link" isInline onClick={handleNavigate} aria-label={`View notification ${notification.id} in Alert Center`}>
         View in Alert Center
       </Button>
+    </Alert>
+  );
+}
+
+function AppToastCard({ toastId, toast, onDismiss }: {
+  toastId: string;
+  toast: AppToast;
+  onDismiss: (toastId: string) => void;
+}) {
+  const runAction = () => {
+    toast.action?.onAction();
+    onDismiss(toastId);
+  };
+
+  return (
+    <Alert
+      variant={APP_TOAST_VARIANTS[toast.level]}
+      title={toast.title}
+      actionClose={
+        <AlertActionCloseButton
+          aria-label={`Dismiss ${toast.title}`}
+          onClose={() => onDismiss(toastId)}
+        />
+      }
+      isLiveRegion
+    >
+      <p>{toast.message}</p>
+      {toast.action && (
+        <Button variant="link" isInline onClick={runAction} aria-label={toast.action.label}>
+          {toast.action.label}
+        </Button>
+      )}
     </Alert>
   );
 }

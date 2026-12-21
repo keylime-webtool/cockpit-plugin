@@ -53,18 +53,59 @@ describe('agentsApi', () => {
   it('performs an action on an agent', async () => {
     cockpit.__setMockResponse(envelope(null));
 
-    await agentsApi.action('agent-1', 'retry');
+    await agentsApi.action('agent-1', 'stop');
 
-    expect(cockpit.__getLastPostPath()).toBe('/api/agents/agent-1/actions/retry');
+    expect(cockpit.__getLastPostPath()).toBe('/api/agents/agent-1/actions/stop');
   });
 
   it('sends a bulk action with agent ids', async () => {
     cockpit.__setMockResponse(envelope(null));
 
-    await agentsApi.bulkAction(['agent-1', 'agent-2'], 'restart');
+    await agentsApi.bulkAction(['agent-1', 'agent-2'], 'reactivate');
 
     expect(cockpit.__getLastPostPath()).toBe('/api/agents/bulk');
-    expect(cockpit.__getLastPostBody()).toBe('{"agent_ids":["agent-1","agent-2"],"action":"restart"}');
+    expect(cockpit.__getLastPostBody()).toBe('{"agent_ids":["agent-1","agent-2"],"action":"reactivate"}');
+  });
+
+  it('deletes an agent without the chained flag by default (FR-109)', async () => {
+    cockpit.__setMockResponse(envelope({ verifier_deleted: true, registration: 'not_requested' }));
+
+    await agentsApi.deleteAgent('agent-1');
+
+    expect(cockpit.__getLastPostPath()).toBe('/api/agents/agent-1/actions/delete');
+    expect(cockpit.__getLastPostBody()).toBeUndefined();
+  });
+
+  it('sends remove_registration when the chained delete option is set (FR-109)', async () => {
+    cockpit.__setMockResponse(envelope({ verifier_deleted: true, registration: 'removed' }));
+
+    await agentsApi.deleteAgent('agent-1', { remove_registration: true });
+
+    expect(cockpit.__getLastPostPath()).toBe('/api/agents/agent-1/actions/delete');
+    expect(cockpit.__getLastPostBody()).toBe('{"remove_registration":true}');
+  });
+
+  it('sends remove_registration for the whole bulk selection (FR-109)', async () => {
+    cockpit.__setMockResponse(envelope({
+      action: 'delete',
+      total: 2,
+      succeeded: 2,
+      failed: 0,
+      registration: { requested: true, succeeded: 2, failed: 0, failures: [] },
+    }));
+
+    await agentsApi.bulkAction(['agent-1', 'agent-2'], 'delete', { remove_registration: true });
+
+    expect(cockpit.__getLastPostPath()).toBe('/api/agents/bulk');
+    expect(cockpit.__getLastPostBody()).toBe('{"agent_ids":["agent-1","agent-2"],"action":"delete","remove_registration":true}');
+  });
+
+  it('retries the Registrar registration removal through the dedicated endpoint (FR-109)', async () => {
+    cockpit.__setMockResponse(envelope({ registration: 'removed' }));
+
+    await agentsApi.deleteRegistration('agent-1');
+
+    expect(cockpit.__getLastPostPath()).toBe('/api/agents/agent-1/actions/delete-registration');
   });
 
   it('gets the agent timeline', async () => {

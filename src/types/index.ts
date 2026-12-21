@@ -11,8 +11,8 @@ export type {
   AttestationResultFilter, AttestationFailuresParams, AttestationFailure,
 } from './attestation';
 export type {
-  Policy, PolicyVersion, PolicyImpactResult,
-  PolicyKind, ApprovalState, HashAlgorithm, ImpactLevel,
+  Policy, PolicyChange, ImpactAnalysis,
+  PolicyKind, ApprovalStatus,
 } from './policy';
 export type {
   Certificate, CertificateExpirySummary, CertificateStatus,

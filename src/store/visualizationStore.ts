@@ -16,12 +16,25 @@ export type DateFormat = typeof DATE_FORMATS[number];
 export type TimeFormat = '24h' | '12h';
 export type IntegrationsViewMode = 'list' | 'topology';
 
+/**
+ * FR-111: entries-per-page options offered by the unified Failures
+ * list on the Attestations view, matching the backend page_size cap.
+ */
+export const FAILURE_PAGE_SIZE_OPTIONS = [5, 10, 25, 50, 100] as const;
+/** FR-111 SHOULD: compact default so the list fits the viewport. */
+export const DEFAULT_FAILURE_PAGE_SIZE = 5;
+
+export function isFailurePageSizeOption(value: unknown): value is number {
+  return typeof value === 'number' && (FAILURE_PAGE_SIZE_OPTIONS as readonly number[]).includes(value);
+}
+
 interface VisualizationState {
     autoRefresh: boolean;
     refreshInterval: number;
     defaultTimeRange: string;
     showChartLabels: boolean;
     tablePageSize: number;
+    failureListPageSize: number;
     timezone: string;
     timezoneAutoDetect: boolean;
     dateFormat: DateFormat;
@@ -32,6 +45,7 @@ interface VisualizationState {
     setDefaultTimeRange: (range: string) => void;
     setShowChartLabels: (show: boolean) => void;
     setTablePageSize: (size: number) => void;
+    setFailureListPageSize: (size: number) => void;
     setTimezone: (tz: string) => void;
     setTimezoneAutoDetect: (auto: boolean) => void;
     setDateFormat: (format: DateFormat) => void;
@@ -57,6 +71,7 @@ function saveSettings(state: Partial<VisualizationState>): void {
     defaultTimeRange: state.defaultTimeRange,
     showChartLabels: state.showChartLabels,
     tablePageSize: state.tablePageSize,
+    failureListPageSize: state.failureListPageSize,
     timezone: state.timezone,
     timezoneAutoDetect: state.timezoneAutoDetect,
     dateFormat: state.dateFormat,
@@ -95,6 +110,9 @@ const initialDateFormat: DateFormat =
 const initialTimeFormat: TimeFormat = saved.timeFormat === '12h' ? '12h' : '24h';
 const initialViewMode: IntegrationsViewMode =
     saved.integrationsViewMode === 'list' ? 'list' : 'topology';
+const initialFailureListPageSize = isFailurePageSizeOption(saved.failureListPageSize)
+  ? saved.failureListPageSize
+  : DEFAULT_FAILURE_PAGE_SIZE;
 
 export const useVisualizationStore = create<VisualizationState>((set) => ({
   autoRefresh: saved.autoRefresh ?? true,
@@ -102,6 +120,7 @@ export const useVisualizationStore = create<VisualizationState>((set) => ({
   defaultTimeRange: saved.defaultTimeRange ?? '24h',
   showChartLabels: saved.showChartLabels ?? true,
   tablePageSize: saved.tablePageSize ?? 25,
+  failureListPageSize: initialFailureListPageSize,
   timezone: initialTimezone,
   timezoneAutoDetect: initialAutoDetect,
   dateFormat: initialDateFormat,
@@ -112,6 +131,7 @@ export const useVisualizationStore = create<VisualizationState>((set) => ({
   setDefaultTimeRange: createPersistedSetter('defaultTimeRange', set),
   setShowChartLabels: createPersistedSetter('showChartLabels', set),
   setTablePageSize: createPersistedSetter('tablePageSize', set),
+  setFailureListPageSize: createPersistedSetter('failureListPageSize', set),
   setTimezone: createPersistedSetter('timezone', set),
   setTimezoneAutoDetect: (timezoneAutoDetect) =>
     set((s) => {

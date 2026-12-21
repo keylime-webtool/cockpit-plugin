@@ -42,14 +42,36 @@ describe('attestationsApi', () => {
     expect(cockpit.__getLastGetPath()).toBe('/api/attestations/timeline?range=24h');
   });
 
-  it('gets failure categories for a range', async () => {
-    const failures = [{ type: 'quote_invalid', count: 3, percentage: 42.8 }];
+  it('gets one page of the unified failure list (FR-112/FR-114)', async () => {
+    const failures = {
+      items: [
+        {
+          agent_id: 'agent-1',
+          detail: 'quote validation failed',
+          failure_type: 'quote_invalid',
+          severity: 'critical',
+          timestamp: '2026-12-01T10:00:00Z',
+        },
+      ],
+      page: 1,
+      page_size: 5,
+      total_items: 1,
+      total_pages: 1,
+    };
     cockpit.__setMockResponse(envelope(failures));
 
     const result = await attestationsApi.failures('7d');
 
     expect(result).toEqual(failures);
     expect(cockpit.__getLastGetPath()).toBe('/api/attestations/failures?range=7d');
+  });
+
+  it('sends page, page_size, and result params for the failure list (FR-110/FR-112)', async () => {
+    cockpit.__setMockResponse(envelope({ items: [], page: 2, page_size: 10, total_items: 0, total_pages: 0 }));
+
+    await attestationsApi.failures('24h', { page: 2, page_size: 10, result: 'failed' });
+
+    expect(cockpit.__getLastGetPath()).toBe('/api/attestations/failures?range=24h&page=2&page_size=10&result=failed');
   });
 
   it('gets incidents for a range', async () => {

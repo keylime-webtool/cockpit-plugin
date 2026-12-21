@@ -82,4 +82,35 @@ describe('KpiCard', () => {
     expect(goSpy).not.toHaveBeenCalled();
     goSpy.mockRestore();
   });
+
+  it('runs onClick without navigating (FR-110 in-page filter toggle)', () => {
+    const goSpy = vi.spyOn(cockpit.location, 'go');
+    const onClick = vi.fn();
+    render(<KpiCard title="Failed" value={7} onClick={onClick} />);
+
+    const card = screen.getByText('Failed').closest("[class*='card']");
+    if (card) fireEvent.click(card);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(goSpy).not.toHaveBeenCalled();
+    goSpy.mockRestore();
+  });
+
+  it('marks the active filter card and exposes its pressed state (FR-110)', () => {
+    const onClick = vi.fn();
+    render(<KpiCard title="Failed" value={7} onClick={onClick} active />);
+
+    const card = screen.getByRole('button') as HTMLElement;
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+    expect(card.className).toContain('pf-m-current');
+  });
+
+  it('supports keyboard activation for onClick cards', () => {
+    const onClick = vi.fn();
+    render(<KpiCard title="Failed" value={7} onClick={onClick} />);
+
+    fireEvent.keyDown(screen.getByRole('button'), { key: 'Enter' });
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });

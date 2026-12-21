@@ -8,6 +8,7 @@ export type {
   Attestation, AttestationResult, AttestationSummary,
   AttestationTimelinePoint, FailureCategoryCount,
   AttestationIncident, FailureType, VerificationStage,
+  AttestationResultFilter, AttestationFailuresParams, AttestationFailure,
 } from './attestation';
 export type {
   Policy, PolicyVersion, PolicyImpactResult,

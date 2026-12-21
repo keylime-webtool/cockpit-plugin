@@ -1,7 +1,8 @@
 import { apiGet, apiPost } from './client';
 import type {
   AttestationSummary, AttestationTimelinePoint,
-  FailureCategoryCount, AttestationIncident,
+  AttestationFailuresParams, AttestationFailure,
+  AttestationIncident, PaginatedResponse,
 } from '@/types';
 
 export const attestationsApi = {
@@ -13,8 +14,19 @@ export const attestationsApi = {
     return apiGet<AttestationTimelinePoint[]>('/attestations/timeline', { range });
   },
 
-  failures(range?: string): Promise<FailureCategoryCount[]> {
-    return apiGet<FailureCategoryCount[]>('/attestations/failures', { range });
+  /**
+   * FR-114: the unified Failures list, one page at a time (FR-112).
+   * `result` composes with the FR-110 KPI-card filter; the backend
+   * scopes items and orders them newest-first, so the page beyond the
+   * last page is empty but still reports correct totals.
+   */
+  failures(range?: string, params?: AttestationFailuresParams): Promise<PaginatedResponse<AttestationFailure>> {
+    return apiGet<PaginatedResponse<AttestationFailure>>('/attestations/failures', {
+      range,
+      page: params?.page,
+      page_size: params?.page_size,
+      result: params?.result,
+    });
   },
 
   incidents(range?: string): Promise<AttestationIncident[]> {

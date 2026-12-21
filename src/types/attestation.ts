@@ -47,6 +47,36 @@ export interface FailureCategoryCount {
     percentage: number;
 }
 
+/**
+ * FR-110 result drill-down values accepted by the backend's failure
+ * endpoints: failed = failure_type != 'TIMEOUT', timed_out = 'TIMEOUT'.
+ */
+export type AttestationResultFilter = 'failed' | 'timed_out';
+
+/**
+ * FR-112 request parameters for the paginated failure categorization
+ * list (GET /api/attestations/failures). `page` is 1-based and defaults
+ * to 1; `page_size` defaults to 25 and is capped at 100 by the backend.
+ */
+export interface AttestationFailuresParams {
+    page?: number;
+    page_size?: number;
+    result?: AttestationResultFilter;
+}
+
+/**
+ * FR-114: one failure event of the unified Failures list as returned
+ * by GET /api/attestations/failures (the items of PaginatedResponse),
+ * ordered newest-first by the backend. Categories follow FR-025.
+ */
+export interface AttestationFailure {
+    agent_id: string;
+    detail: string | null;
+    failure_type: string;
+    severity: string;
+    timestamp: string;
+}
+
 export interface AttestationIncident {
     id: string;
     affected_agents: string[];

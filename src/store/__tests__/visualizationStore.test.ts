@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import cockpit from 'cockpit';
-import { useVisualizationStore, DATE_FORMATS } from '../visualizationStore';
+import { useVisualizationStore, DATE_FORMATS, FAILURE_PAGE_SIZE_OPTIONS, DEFAULT_FAILURE_PAGE_SIZE, isFailurePageSizeOption } from '../visualizationStore';
 
 beforeEach(() => {
   cockpit.__resetMock();
@@ -8,6 +8,9 @@ beforeEach(() => {
 
 describe('visualizationStore', () => {
   describe('default values', () => {
+    it('has a 5-entry failure list page size by default (FR-111)', () => {
+      expect(useVisualizationStore.getState().failureListPageSize).toBe(5);
+    });
     it('has autoRefresh enabled by default', () => {
       expect(useVisualizationStore.getState().autoRefresh).toBe(true);
     });
@@ -133,6 +136,26 @@ describe('visualizationStore', () => {
       expect(stored).toHaveProperty('showChartLabels');
       expect(stored).toHaveProperty('dateFormat');
       expect(stored).toHaveProperty('timeFormat');
+      expect(stored).toHaveProperty('failureListPageSize');
+    });
+  });
+
+  describe('failure list page size (FR-111)', () => {
+    it('setFailureListPageSize updates state and persists', () => {
+      useVisualizationStore.getState().setFailureListPageSize(25);
+
+      expect(useVisualizationStore.getState().failureListPageSize).toBe(25);
+      const stored = JSON.parse(cockpit.localStorage.getItem('visualization-settings')!);
+      expect(stored.failureListPageSize).toBe(25);
+    });
+
+    it('falls back to the 5-entry default for an invalid persisted value', () => {
+      // The initial value is resolved at module load, so verify via
+      // the exported option check instead of re-importing the store.
+      expect(isFailurePageSizeOption(7)).toBe(false);
+      expect(isFailurePageSizeOption(5)).toBe(true);
+      expect(FAILURE_PAGE_SIZE_OPTIONS).toEqual([5, 10, 25, 50, 100]);
+      expect(DEFAULT_FAILURE_PAGE_SIZE).toBe(5);
     });
   });
 });

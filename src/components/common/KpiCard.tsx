@@ -20,31 +20,51 @@ interface KpiCardProps {
     linkTo?: string;
     /** Hash options passed to cockpit.location.go alongside linkTo. */
     linkOptions?: Record<string, string>;
+    /** In-page action (e.g. an FR-110 result-filter toggle). */
+    onClick?: () => void;
+    /** Marks the card as the active filter (FR-110). */
+    active?: boolean;
 }
 
-export function KpiCard({ title, value, subtitle, variant = 'default', linkTo, linkOptions }: KpiCardProps) {
-  const handleClick = linkTo
-    ? () => {
-      if (linkOptions) {
-        cockpit.location.go([linkTo], linkOptions);
-      } else {
-        cockpit.location.go([linkTo]);
+export function KpiCard({ title, value, subtitle, variant = 'default', linkTo, linkOptions, onClick, active }: KpiCardProps) {
+  const interactive = !!(linkTo || onClick);
+  const handleClick = onClick
+    ? onClick
+    : linkTo
+      ? () => {
+        if (linkOptions) {
+          cockpit.location.go([linkTo], linkOptions);
+        } else {
+          cockpit.location.go([linkTo]);
+        }
       }
-    }
-    : undefined;
+      : undefined;
   const borderColor = VARIANT_COLORS[variant];
   const cardStyle: React.CSSProperties = {
-    ...(linkTo ? { cursor: 'pointer' } : {}),
+    ...(interactive ? { cursor: 'pointer' } : {}),
     ...(borderColor ? { borderLeft: `4px solid ${borderColor}` } : {}),
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (!handleClick) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleClick();
+    }
   };
 
   return (
     <Card
       isCompact
-      isClickable={!!linkTo}
-      isSelectable={!!linkTo}
+      isClickable={interactive}
+      isSelectable={interactive}
+      isSelected={interactive ? active : undefined}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
       style={cardStyle}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-pressed={onClick && active !== undefined ? active : undefined}
     >
       <CardTitle>{title}</CardTitle>
       <CardBody>

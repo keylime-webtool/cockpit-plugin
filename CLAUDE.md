@@ -94,6 +94,12 @@ and conventions) wherever the Cockpit environment allows:
   endpoints the frontend dropped, `envMode` detection ignores the backend
   URL (fixed at 127.0.0.1:8080 by cockpit-bridge), and audit-log export
   uses a fallback filename (cockpit.http exposes no response headers).
+  The FR-115 alert fields (`dedup_key`, `occurrence_count`,
+  `last_seen_timestamp`) and the `threshold_breach` type are optional in
+  the UI until the backend emits them; the stubbed endpoints
+  (`GET/POST /api/attestations/incidents*`, `PUT /api/alerts/thresholds`,
+  compliance export) must degrade gracefully and are never polled in a
+  loop.
 - **RBAC (SR-003/SR-030)**: roles come from the Cockpit PAM session
   groups via `useCockpitAuth`; role-denied controls (alert lifecycle
   actions, notification mark-as-read, topology SSH Connect) must not be

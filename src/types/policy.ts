@@ -1,22 +1,5 @@
 export type PolicyKind = 'ima' | 'measured_boot';
 
-export type ApprovalState =
-    | 'draft'
-    | 'pending_approval'
-    | 'approved'
-    | 'applied'
-    | 'rejected';
-
-export type HashAlgorithm = 'sha256' | 'sha384';
-
-export interface PolicyVersion {
-    version: number;
-    content: string;
-    author: string;
-    timestamp: string;
-    change_description: string;
-}
-
 export interface Policy {
     id: string;
     name: string;
@@ -31,15 +14,41 @@ export interface Policy {
     content: string | null;
 }
 
-export type ImpactLevel = 'unaffected' | 'may_be_affected' | 'will_fail';
+/**
+ * Approval trail of a staged policy change (SDD 3.6.3). The default
+ * flow goes straight from submission to single-Admin approval; the
+ * remaining statuses are the hook for optional external gating.
+ */
+export type ApprovalStatus =
+    | 'draft'
+    | 'pending_approval'
+    | 'approved'
+    | 'rejected'
+    | 'expired';
 
-export interface PolicyImpactResult {
-    unaffected: number;
-    may_be_affected: number;
-    will_fail: number;
-    agents: Array<{
-        uuid: string;
-        hostname: string;
-        impact: ImpactLevel;
-    }>;
+/** A staged policy change returned by PUT /policies/:id (FR-034). */
+export interface PolicyChange {
+    id: string;
+    policy_id: string;
+    drafter: string;
+    approver: string | null;
+    status: ApprovalStatus;
+    previous_version: number;
+    proposed_version: number;
+    submitted_at: string;
+    expires_at: string;
+    approved_at: string | null;
+    staged_content: string | null;
+}
+
+/** Impact analysis result for POST /policies/:id/impact (FR-038). */
+export interface ImpactAnalysis {
+    policy_id: string;
+    unaffected_agents: number;
+    affected_agents: number;
+    will_fail_agents: number;
+    hashes_added: number;
+    hashes_removed: number;
+    hashes_modified: number;
+    recommendation: string;
 }

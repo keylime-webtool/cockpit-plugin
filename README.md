@@ -78,12 +78,26 @@ backend.
 - Agent list with filtering, search, and detail views
 - Agent failure-event context: verifier severity level, last event id,
   and per-agent notification history (FR-099)
-- Attestation analytics (timeline, failures, incidents)
-- Policy management (CRUD, versioning, impact analysis)
+- Agent delete with the optional chained Registrar registration
+  removal, per-agent and bulk, with the Registrar-only retry
+  affordance when the chained step fails (FR-109); the actions are
+  Admin-only (SR-003)
+- Attestation analytics: clickable Failed/Timed Out KPI result filters
+  (FR-110), "Show All" reset (FR-113), the unified paginated Failures
+  list with entries-per-page selector and server-side pagination
+  (FR-111/FR-112/FR-114), and the hourly volume chart; the Correlated
+  Incidents panel stays a placeholder until the backend ships the
+  incidents endpoints
+- Policy management: create/import, staged edit with single-Admin
+  approval, delete, version history with v1/v2 diff and rollback
+  (FR-034/FR-035); all mutations are Admin-only per the SR-003 matrix
+  and every mutation surfaces the backend audit result (FR-042)
 - Certificate monitoring (expiry tracking, chain validation)
 - Alert management with the full lifecycle (acknowledge, investigate,
   resolve, dismiss, escalate — FR-047) and URL-driven filters; actions
-  are Operator+ only (SR-003)
+  are Operator+ only (SR-003); the table renders the FR-115 occurrence
+  count, last-seen timestamp, and source chip, marks auto-resolved
+  alerts (FR-049), and covers the threshold_breach type (FR-011/FR-115)
 - Notification bell with unread badge, filterable panel, and critical
   toasts that auto-dismiss after 8 s and deep-link into the Alert
   Center (FR-009, FR-096, FR-100); real-time updates arrive on the
@@ -95,7 +109,10 @@ backend.
   topology SSH Connect action renders only in Production environment
   mode for Operator+ users (FR-086)
 - Settings: Keylime connection URLs with Mock/Production environment
-  mode switching and auto-detection (FR-074)
+  mode switching and auto-detection (FR-074), plus the Admin-only
+  alert-thresholds panel (FR-011). `PUT /api/alerts/thresholds` is
+  still a backend stub returning 500, which the panel surfaces as an
+  explicit "not available yet" state
 
 ## Roles
 
@@ -107,8 +124,10 @@ The Cockpit PAM session provides the user; roles map from Unix groups
 - anything else → Viewer (read-only)
 
 Role-denied controls (alert lifecycle actions, notification mark-as-read,
-topology SSH Connect, policy management buttons) are not rendered for
-viewers.
+topology SSH Connect, agent delete, policy management) are not rendered
+for roles that lack them. Policy mutations and agent deletion are
+Admin-only; alert lifecycle actions and notification mark-as-read are
+Operator+ and hidden from viewers.
 
 ## Tech Stack
 

@@ -10,6 +10,7 @@ import { useCockpitAuth } from '@/store/cockpitAuth';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { NotificationList } from '@/components/notifications/NotificationList';
 import { keylimeSeverityLabel } from '@/utils/notificationDisplay';
+import { AgentActions } from './AgentActions';
 // The page component is named AgentDetail to match the frontend; the
 // domain type keeps its contract name and is aliased locally.
 import type { AgentDetail as AgentDetailData, NotificationRecord } from '@/types';
@@ -82,6 +83,12 @@ export function AgentDetail({ id }: AgentDetailProps) {
             <DescriptionListDescription>{agent.accept_tpm_signing_algs?.join(', ')}</DescriptionListDescription>
           </DescriptionListGroup>
         </DescriptionList>
+      </PageSection>
+      {/* FR-019/FR-109: per-agent actions (Delete, with the optional
+          chained Registrar registration removal). Hidden for
+          non-Admin roles (SR-003). */}
+      <PageSection>
+        <AgentActions agentId={id} />
       </PageSection>
       {/* FR-099: surface the verifier-reported severity of the last
           failure event, with a null indicator when the agent is healthy. */}

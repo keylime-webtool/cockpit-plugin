@@ -308,7 +308,7 @@ describe('App routing', () => {
   it('renders the attestations page', async () => {
     renderAppAt(['attestations']);
 
-    expect(await screen.findByRole('heading', { name: 'Attestations', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Attestation Analytics', level: 1 })).toBeInTheDocument();
     expect(await screen.findByText('90')).toBeInTheDocument();
     expect(screen.getByText('Hourly Volume')).toBeInTheDocument();
   });

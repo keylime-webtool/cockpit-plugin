@@ -169,3 +169,116 @@ describe('Alerts', () => {
     await waitFor(() => expect(screen.queryByText('invalid state transition')).toBeNull());
   });
 });
+
+describe('Alerts — FR-115 alert model', () => {
+  const fr115Alerts = {
+    items: [
+      {
+        id: 'alert-1',
+        type: 'threshold_breach',
+        severity: 'critical',
+        state: 'new',
+        description: 'Fleet success rate fell below the floor',
+        affected_agents: [],
+        created_timestamp: '2026-12-01T09:00:00Z',
+        escalation_count: 0,
+        source: 'threshold',
+        dedup_key: 'fleet:threshold:success_rate',
+        occurrence_count: 3,
+        last_seen_timestamp: '2026-12-01T09:30:00Z',
+        auto_resolved: false,
+      },
+      {
+        id: 'alert-2',
+        type: 'attestation_failure',
+        severity: 'warning',
+        state: 'resolved',
+        description: 'Agent failed attestation',
+        affected_agents: ['agent-2'],
+        created_timestamp: '2026-12-01T08:00:00Z',
+        escalation_count: 0,
+        source: 'polling',
+        auto_resolved: true,
+      },
+      {
+        id: 'alert-3',
+        type: 'cert_expiry',
+        severity: 'info',
+        state: 'new',
+        description: 'Legacy alert without FR-115 fields',
+        affected_agents: [],
+        created_timestamp: '2026-12-01T07:00:00Z',
+        escalation_count: 0,
+      },
+    ],
+    page: 1,
+    page_size: 25,
+    total_items: 3,
+    total_pages: 1,
+  };
+
+  beforeEach(() => {
+    cockpit.__resetMock();
+    cockpit.__setMockRoute('/api/alerts/summary', envelope(summary));
+    cockpit.__setMockRoute('/api/alerts', envelope(fr115Alerts));
+    cockpit.location.options = {};
+    useCockpitAuth.setState({ role: 'viewer', initialized: true });
+  });
+
+  it('renders the occurrence count as a ×N badge (FR-115)', async () => {
+    renderPage();
+
+    expect(await screen.findByText('×3')).toBeInTheDocument();
+  });
+
+  it('hides the occurrence badge when the backend omits occurrence_count', async () => {
+    renderPage();
+
+    await screen.findByText('Legacy alert without FR-115 fields');
+    const row = screen.getByText('Legacy alert without FR-115 fields').closest('tr')!;
+    expect(row.textContent).not.toContain('×');
+    expect(row.textContent).toContain('—');
+  });
+
+  it('renders last_seen_timestamp and tolerates its absence (FR-115)', async () => {
+    renderPage();
+
+    const merged = await screen.findByText('Fleet success rate fell below the floor');
+    expect(merged.closest('tr')!.textContent).toContain('30'); // 09:30 local-format time
+    const legacy = screen.getByText('Legacy alert without FR-115 fields');
+    expect(legacy.closest('tr')!.textContent).toContain('—');
+  });
+
+  it('renders the source of every alert as a chip (FR-115)', async () => {
+    renderPage();
+
+    expect(await screen.findByText('threshold')).toBeInTheDocument();
+    expect(screen.getByText('polling')).toBeInTheDocument();
+  });
+
+  it('marks auto-resolved alerts as such (FR-049)', async () => {
+    renderPage();
+
+    const row = await waitFor(() =>
+      screen.getByText('Agent failed attestation').closest('tr')!);
+    expect(row.textContent).toContain('Auto-resolved');
+  });
+
+  it('offers the threshold_breach type filter (FR-011/FR-115)', async () => {
+    renderPage();
+
+    const select = screen.getByLabelText('Filter by type') as HTMLSelectElement;
+    const option = Array.from(select.options).find((o) => o.value === 'threshold_breach');
+    expect(option).toBeDefined();
+    expect(option!.label).toBe('Threshold Breach');
+  });
+
+  it('filters by threshold_breach through the URL', async () => {
+    cockpit.location.options = { type: 'threshold_breach' };
+
+    renderPage();
+
+    await screen.findByText('Fleet success rate fell below the floor');
+    expect(cockpit.__getLastGetPath()).toContain('type=threshold_breach');
+  });
+});

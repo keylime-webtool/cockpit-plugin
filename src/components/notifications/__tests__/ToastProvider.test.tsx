@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import cockpit from 'cockpit';
 import { ToastProvider } from '../ToastProvider';
-import { useToasts } from '../ToastContext';
+import { useToasts, type AppToast } from '../ToastContext';
 import type { NotificationRecord } from '@/types';
 
 const criticalNotification: NotificationRecord = {
@@ -23,6 +23,15 @@ function ToastTrigger({ notification }: { notification: NotificationRecord }) {
   return (
     <button onClick={() => showToast(notification)}>
       Show toast
+    </button>
+  );
+}
+
+function AppToastTrigger({ toast }: { toast: AppToast }) {
+  const { showAppToast } = useToasts();
+  return (
+    <button onClick={() => showAppToast(toast)}>
+      Show app toast
     </button>
   );
 }
@@ -113,6 +122,72 @@ describe('ToastProvider', () => {
       });
 
       expect(screen.queryByText('quote validation failed')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows an app toast with the API feedback (FR-109 outcome reporting)', async () => {
+    render(
+      <ToastProvider>
+        <AppToastTrigger
+          toast={{ title: 'Agent deleted', message: 'Agent agent-1 was removed from the Keylime Verifier.', level: 'success' }}
+        />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show app toast' }));
+
+    expect(await screen.findByText('Agent deleted')).toBeInTheDocument();
+    expect(screen.getByText('Agent agent-1 was removed from the Keylime Verifier.')).toBeInTheDocument();
+  });
+
+  it('renders the action affordance and runs it on click (FR-109 retry)', async () => {
+    const onAction = vi.fn();
+    render(
+      <ToastProvider>
+        <AppToastTrigger
+          toast={{
+            title: 'Registrar registration remains',
+            message: 'Agent agent-1 still has a Registrar registration.',
+            level: 'warning',
+            action: { label: 'Retry Registrar deletion', onAction },
+          }}
+        />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show app toast' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Registrar deletion' }));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText('Registrar registration remains')).toBeNull());
+  });
+
+  it('never auto-dismisses a toast carrying an action (FR-109)', async () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ToastProvider>
+          <AppToastTrigger
+            toast={{
+              title: 'Registrar registration remains',
+              message: 'Agent agent-1 still has a Registrar registration.',
+              level: 'warning',
+              action: { label: 'Retry Registrar deletion', onAction: () => {} },
+            }}
+          />
+        </ToastProvider>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show app toast' }));
+      expect(screen.getByText('Registrar registration remains')).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(30000);
+      });
+
+      expect(screen.getByText('Registrar registration remains')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

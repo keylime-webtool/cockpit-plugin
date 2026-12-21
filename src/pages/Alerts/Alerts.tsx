@@ -45,6 +45,8 @@ const TYPE_OPTIONS = [
   { value: 'clock_skew', label: 'Clock Skew' },
   // Keylime `comm_error` notifications map here (FR-098).
   { value: 'agent_unresponsive', label: 'Agent Unresponsive' },
+  // Fleet-scoped FR-011 threshold breach (FR-115).
+  { value: 'threshold_breach', label: 'Threshold Breach' },
 ];
 
 const STATE_OPTIONS = [
@@ -146,23 +148,49 @@ export function Alerts() {
     );
 
   const columns: ColumnDef<AlertType>[] = [
-    { key: 'severity', title: 'Severity', render: (a) => <StatusBadge status={a.severity} /> },
-    { key: 'type', title: 'Type', render: (a) => a.type.replace(/_/g, ' ') },
+    { key: 'severity', title: 'Severity', sortable: true, render: (a) => <StatusBadge status={a.severity} /> },
+    { key: 'type', title: 'Type', sortable: true, render: (a) => a.type.replace(/_/g, ' ') },
+    {
+      // FR-115: number of triggers merged into this alert; hidden
+      // until the backend emits occurrence_count.
+      key: 'occurrences',
+      title: 'Occurrences',
+      sortable: true,
+      render: (a) => (a.occurrence_count ?? 0) > 1
+        ? <StatusBadge status="escalated" label={`×${a.occurrence_count}`} variant="info" />
+        : '—',
+    },
     { key: 'description', title: 'Description', render: (a) => a.description },
     { key: 'agents', title: 'Agents', render: (a) => a.affected_agents?.length ?? 0 },
     {
       key: 'state',
       title: 'State',
+      sortable: true,
       render: (a) => (
-        <span style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
+        <span style={{ display: 'inline-flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' }}>
           <StatusBadge status={a.state} />
           {(a.escalation_count ?? 0) > 0 && (
             <StatusBadge status="escalated" label={`Escalated ×${a.escalation_count}`} variant="warning" />
           )}
+          {/* FR-049: auto-resolved alerts are marked as such; a
+              terminal alert is never reopened by a later trigger. */}
+          {a.auto_resolved && a.state === 'resolved' && (
+            <StatusBadge status="auto_resolved" label="Auto-resolved" variant="info" />
+          )}
         </span>
       ),
     },
-    { key: 'created', title: 'Created', render: (a) => fmtTs(a.created_timestamp) },
+    { key: 'created', title: 'Created', sortable: true, render: (a) => fmtTs(a.created_timestamp) },
+    // FR-115: timestamp of the most recent merged trigger; the backend
+    // does not emit the field yet, so sort/filter tolerate its absence.
+    {
+      key: 'last_seen',
+      title: 'Last Seen',
+      sortable: true,
+      render: (a) => (a.last_seen_timestamp ? fmtTs(a.last_seen_timestamp) : '—'),
+    },
+    // FR-115: originating trigger of the alert generation flow.
+    { key: 'source', title: 'Source', sortable: true, render: (a) => <StatusBadge status="source" label={a.source} variant="info" /> },
     // SR-003: alert lifecycle actions are Operator+ capabilities and
     // MUST NOT be rendered for viewers.
     ...(canWrite()

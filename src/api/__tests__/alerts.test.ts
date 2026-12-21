@@ -111,4 +111,29 @@ describe('alertsApi', () => {
 
     expect(cockpit.__getLastPostPath()).toBe('/api/alerts/alert-1/escalate');
   });
+
+  it('updates the alert thresholds (FR-011)', async () => {
+    cockpit.__setMockResponse(envelope(null));
+
+    await alertsApi.updateThresholds({
+      attestation_success_rate: 99,
+      latency_ceiling_factor: 2,
+      cert_expiry_days: 30,
+      consecutive_failures: 3,
+      consecutive_timeouts: 3,
+      revocation_events_24h: 5,
+    });
+
+    const opts = cockpit.__getLastRequestOptions();
+    expect(opts.method).toBe('PUT');
+    expect(opts.path).toBe('/api/alerts/thresholds');
+    expect(JSON.parse(opts.body as string)).toEqual({
+      attestation_success_rate: 99,
+      latency_ceiling_factor: 2,
+      cert_expiry_days: 30,
+      consecutive_failures: 3,
+      consecutive_timeouts: 3,
+      revocation_events_24h: 5,
+    });
+  });
 });

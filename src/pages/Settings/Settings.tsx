@@ -5,9 +5,181 @@ import {
 } from '@patternfly/react-core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi } from '@/api/settings';
+import { alertsApi, type AlertThresholds } from '@/api/alerts';
+import { useCockpitAuth } from '@/store/cockpitAuth';
 import { ENV_DEFAULTS, detectEnvMode, type EnvMode } from '@/utils/envMode';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+/**
+ * FR-011: deployment-wide alert threshold defaults. Threshold
+ * evaluation is backend-only (every FR-087 observation cycle and every
+ * FR-115 generation event); these values are what the backend applies
+ * when no custom value is configured.
+ */
+const THRESHOLD_DEFAULTS: AlertThresholds = {
+  attestation_success_rate: 99,
+  latency_ceiling_factor: 2,
+  cert_expiry_days: 30,
+  consecutive_failures: 3,
+  consecutive_timeouts: 3,
+  revocation_events_24h: 5,
+};
+
+/**
+ * FR-011 alert-threshold configuration (Admin only, SR-003). There is
+ * no GET endpoint, so the form starts from the FR-011 defaults and
+ * PUT /api/alerts/thresholds persists changes. The backend handler is
+ * still a stub returning 500 "not implemented", which is surfaced as
+ * a clear "not available yet" state instead of a generic failure.
+ */
+function AlertThresholdsCard() {
+  const isAdmin = useCockpitAuth((s) => s.isAdmin);
+  const role = useCockpitAuth((s) => s.role);
+  const [values, setValues] = useState<AlertThresholds>(THRESHOLD_DEFAULTS);
+  const [status, setStatus] = useState<SaveStatus>('idle');
+
+  const updateMutation = useMutation({
+    mutationFn: (config: AlertThresholds) => alertsApi.updateThresholds(config),
+    onMutate: () => setStatus('saving'),
+    onSuccess: () => {
+      setStatus('saved');
+      setTimeout(() => setStatus('idle'), 3000);
+    },
+    onError: () => {
+      setStatus('error');
+    },
+  });
+
+  // SR-003: configuring alert thresholds is Admin-only; everyone else
+  // sees the admin-required message.
+  if (!isAdmin()) {
+    return (
+      <Card>
+        <CardTitle>Alert Thresholds</CardTitle>
+        <CardBody>
+          <Alert variant={AlertVariant.info} title="Admin access required" isInline />
+          <p style={{ marginTop: '8px' }}>
+            You are logged in as {role}. Contact an admin to change alert thresholds.
+          </p>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  const setField = (field: keyof AlertThresholds, value: string) => {
+    const parsed = Number(value);
+    setValues((current) => ({
+      ...current,
+      [field]: Number.isFinite(parsed) ? parsed : current[field],
+    }));
+  };
+
+  const hasChanges = (Object.keys(THRESHOLD_DEFAULTS) as Array<keyof AlertThresholds>)
+    .some((field) => values[field] !== THRESHOLD_DEFAULTS[field]);
+
+  return (
+    <Card>
+      <CardTitle>Alert Thresholds</CardTitle>
+      <CardBody>
+        <Form>
+          <FormGroup label="Attestation success-rate floor (%)">
+            <TextInput
+              type="number"
+              id="threshold-success-rate"
+              aria-label="Attestation success-rate floor"
+              value={values.attestation_success_rate}
+              onChange={(_event, value) => setField('attestation_success_rate', value)}
+            />
+            <FormHelperText>
+              <HelperText>
+                <HelperTextItem>
+                  Breached when the FR-001 fleet success rate is strictly below the floor; not evaluated on an empty fleet.
+                </HelperTextItem>
+              </HelperText>
+            </FormHelperText>
+          </FormGroup>
+          <FormGroup label="Latency ceiling (× quote interval)">
+            <TextInput
+              type="number"
+              id="threshold-latency-ceiling"
+              aria-label="Latency ceiling factor"
+              value={values.latency_ceiling_factor}
+              onChange={(_event, value) => setField('latency_ceiling_factor', value)}
+            />
+          </FormGroup>
+          <FormGroup label="Certificate expiry warning window (days)">
+            <TextInput
+              type="number"
+              id="threshold-cert-expiry"
+              aria-label="Certificate expiry warning window"
+              value={values.cert_expiry_days}
+              onChange={(_event, value) => setField('cert_expiry_days', value)}
+            />
+          </FormGroup>
+          <FormGroup label="Consecutive failure count (per agent)">
+            <TextInput
+              type="number"
+              id="threshold-consecutive-failures"
+              aria-label="Consecutive failure count"
+              value={values.consecutive_failures}
+              onChange={(_event, value) => setField('consecutive_failures', value)}
+            />
+          </FormGroup>
+          <FormGroup label="Consecutive timeout count (per agent)">
+            <TextInput
+              type="number"
+              id="threshold-consecutive-timeouts"
+              aria-label="Consecutive timeout count"
+              value={values.consecutive_timeouts}
+              onChange={(_event, value) => setField('consecutive_timeouts', value)}
+            />
+          </FormGroup>
+          <FormGroup label="Revocation events (rolling 24-hour window)">
+            <TextInput
+              type="number"
+              id="threshold-revocation-24h"
+              aria-label="Revocation events in a rolling 24-hour window"
+              value={values.revocation_events_24h}
+              onChange={(_event, value) => setField('revocation_events_24h', value)}
+            />
+          </FormGroup>
+          <FormHelperText>
+            <HelperText>
+              <HelperTextItem>
+                Thresholds are evaluated by the backend on every FR-087 observation cycle and every FR-115 generation event.
+                Escalation SLA defaults (FR-048): CRITICAL 15 minutes, WARNING 60 minutes, INFO none unless configured.
+              </HelperTextItem>
+            </HelperText>
+          </FormHelperText>
+
+          {status === 'saved' && (
+            <Alert variant={AlertVariant.success} title="Alert thresholds applied" isInline />
+          )}
+          {status === 'error' && (
+            <Alert
+              variant={AlertVariant.warning}
+              title="Alert threshold configuration is not available yet"
+              isInline
+            >
+              The backend does not implement PUT /api/alerts/thresholds yet. The
+              FR-011 defaults continue to apply; try again once the backend ships
+              the thresholds handler.
+            </Alert>
+          )}
+
+          <Button
+            variant="primary"
+            onClick={() => updateMutation.mutate(values)}
+            isDisabled={!hasChanges || status === 'saving'}
+          >
+            {status === 'saving' ? 'Applying...' : 'Apply Thresholds'}
+          </Button>
+        </Form>
+      </CardBody>
+    </Card>
+  );
+}
 
 export function Settings() {
   const queryClient = useQueryClient();
@@ -174,6 +346,9 @@ export function Settings() {
             </Form>
           </CardBody>
         </Card>
+      </PageSection>
+      <PageSection>
+        <AlertThresholdsCard />
       </PageSection>
     </>
   );

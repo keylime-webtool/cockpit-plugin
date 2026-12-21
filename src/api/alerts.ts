@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from './client';
+import { apiGet, apiPost, apiPut } from './client';
 import type {
   Alert, AlertSummary, PaginatedResponse,
   AlertSeverity, AlertState, AlertType,
@@ -10,6 +10,22 @@ export interface AlertListParams {
   type?: AlertType;
   page?: number;
   per_page?: number;
+}
+
+/**
+ * FR-011 configurable alert thresholds (defaults per FR-011):
+ * attestation success-rate floor (%), latency ceiling
+ * (x quote_interval), certificate expiry warning window (days),
+ * per-agent consecutive failure/timeout counts, and the rolling
+ * 24-hour revocation event count.
+ */
+export interface AlertThresholds {
+  attestation_success_rate: number;
+  latency_ceiling_factor: number;
+  cert_expiry_days: number;
+  consecutive_failures: number;
+  consecutive_timeouts: number;
+  revocation_events_24h: number;
 }
 
 export const alertsApi = {
@@ -46,5 +62,14 @@ export const alertsApi = {
 
   escalate(alertId: string): Promise<void> {
     return apiPost(`/alerts/${alertId}/escalate`);
+  },
+
+  /**
+   * FR-011: configure the alert thresholds (Admin only, SR-003). The
+   * backend handler is still a stub returning 500 "not implemented",
+   * so callers must degrade gracefully when this rejects.
+   */
+  updateThresholds(config: AlertThresholds): Promise<void> {
+    return apiPut('/alerts/thresholds', config);
   },
 };

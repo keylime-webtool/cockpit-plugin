@@ -19,7 +19,10 @@ export type AlertType =
     | 'clock_skew'
     // Keylime `comm_error` revocation notification: the agent stopped
     // responding to the verifier (FR-098).
-    | 'agent_unresponsive';
+    | 'agent_unresponsive'
+    // Fleet-scoped FR-011 threshold breach (success rate, latency,
+    // 24h revocation count) (FR-115).
+    | 'threshold_breach';
 
 export interface Alert {
     id: string;
@@ -37,8 +40,25 @@ export interface Alert {
     auto_resolved: boolean;
     escalation_count: number;
     sla_window?: string;
+    /**
+     * Originating trigger (FR-115): 'keylime-notification', 'polling',
+     * 'threshold', or the defining FR identifier for domain conditions.
+     */
     source: string;
     external_ticket_id?: string;
+    /** Source-independent deduplication key (FR-115, SDD 3.3.4). */
+    dedup_key?: string;
+    /**
+     * Number of triggers merged into this alert, including the creating
+     * trigger (starts at 1) (FR-115). Optional until the backend emits
+     * it.
+     */
+    occurrence_count?: number;
+    /**
+     * Timestamp of the most recent trigger merged into this alert; null
+     * until a second trigger merges (FR-115).
+     */
+    last_seen_timestamp?: string | null;
 }
 
 export interface AlertSummary {

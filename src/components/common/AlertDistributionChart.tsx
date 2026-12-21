@@ -27,6 +27,10 @@ const TYPE_COLORS: Record<string, string> = {
   service_down: '#d93025',
   rate_limit: '#4285f4',
   clock_skew: '#00897b',
+  // Keylime `comm_error` notifications map here (FR-098).
+  agent_unresponsive: '#c5221f',
+  // Fleet-scoped FR-011 threshold breach (FR-115).
+  threshold_breach: '#a61e4d',
 };
 
 const COLOR_MAPS: Record<Dimension, Record<string, string>> = {

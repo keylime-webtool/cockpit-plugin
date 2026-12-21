@@ -99,4 +99,25 @@ describe('AlertDistributionChart', () => {
 
     expect(await screen.findByText('No alert data to display')).toBeInTheDocument();
   });
+
+  // FR-115: the type dimension covers the threshold_breach and
+  // agent_unresponsive categories with their dedicated colors.
+  it('colors the FR-115 threshold_breach and agent_unresponsive type slices', async () => {
+    cockpit.__setMockRoute('/api/alerts', envelope({
+      items: [
+        { id: 'a1', severity: 'critical', type: 'threshold_breach' },
+        { id: 'a2', severity: 'warning', type: 'agent_unresponsive' },
+      ],
+    }));
+
+    const { container } = renderChart();
+    await screen.findByText('Critical');
+
+    fireEvent.click(screen.getByRole('button', { name: 'type' }));
+
+    expect(await screen.findByText('Threshold Breach')).toBeInTheDocument();
+    const fills = Array.from(container.querySelectorAll('path')).map((p) => p.getAttribute('fill'));
+    expect(fills).toContain('#a61e4d');
+    expect(fills).toContain('#c5221f');
+  });
 });
